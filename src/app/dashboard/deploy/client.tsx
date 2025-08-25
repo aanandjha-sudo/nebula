@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -47,6 +48,7 @@ export function DeployClient() {
   const [isLoadingGithub, setIsLoadingGithub] = useState(false);
   const [repos, setRepos] = useState<Repo[]>([]);
   const [selectedRepo, setSelectedRepo] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState('upload');
 
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -146,7 +148,6 @@ export function DeployClient() {
   }
 
   const isDeployDisabled = () => {
-    const activeTab = document.querySelector('[data-state="active"]')?.getAttribute('data-value');
     if (activeTab === 'upload') {
       return files.length === 0;
     }
@@ -159,7 +160,7 @@ export function DeployClient() {
 
   return (
     <>
-      <Tabs defaultValue="upload" className="w-full">
+      <Tabs defaultValue="upload" className="w-full" onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="upload">
             <UploadCloud className="mr-2 h-4 w-4" /> Upload Files
