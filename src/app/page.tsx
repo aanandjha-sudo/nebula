@@ -120,8 +120,16 @@ export default function Home() {
       </main>
 
       <footer className="border-t">
-        <div className="container flex h-20 items-center justify-between">
+        <div className="container flex h-20 flex-col items-center justify-between gap-2 sm:flex-row">
           <Logo />
+          <div className="flex items-center gap-4">
+            <Button variant="link" size="sm" asChild>
+                <Link href="/terms">Terms of Service</Link>
+            </Button>
+            <Button variant="link" size="sm" asChild>
+                <Link href="/privacy">Privacy Policy</Link>
+            </Button>
+          </div>
           <p className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} Nebula Host. All rights reserved.
           </p>
