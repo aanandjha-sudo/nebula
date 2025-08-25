@@ -19,6 +19,8 @@ import {
   File,
   Loader2,
   Package,
+  ShieldCheck,
+  ShieldAlert,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -30,8 +32,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { aiAppScanner } from '@/ai/flows/ai-app-scanner';
 
 interface App {
   id: number;
@@ -48,6 +50,7 @@ export default function StoreClient() {
   const [appVersion, setAppVersion] = useState('');
   const [appFile, setAppFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState('Upload App');
   const { toast } = useToast();
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,7 +59,7 @@ export default function StoreClient() {
     }
   };
 
-  const handleUpload = (e: React.FormEvent) => {
+  const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!appName || !appDescription || !appVersion || !appFile) {
       toast({
@@ -68,28 +71,63 @@ export default function StoreClient() {
     }
 
     setIsUploading(true);
-    setTimeout(() => {
-      const newApp: App = {
-        id: Date.now(),
-        name: appName,
-        description: appDescription,
-        version: appVersion,
-        file: appFile,
+    setUploadStatus('Scanning App...');
+
+    try {
+      const reader = new FileReader();
+      reader.readAsText(appFile);
+      reader.onload = async (e) => {
+        const appContent = e.target?.result as string;
+        const scanResult = await aiAppScanner({ appContent });
+
+        if (!scanResult.isSafe) {
+          toast({
+            title: 'Upload Failed: Security Risk Detected',
+            description: scanResult.reason,
+            variant: 'destructive',
+            duration: 9000
+          });
+          setIsUploading(false);
+          setUploadStatus('Upload App');
+          return;
+        }
+
+        setUploadStatus('Uploading...');
+        // Simulate upload delay
+        setTimeout(() => {
+          const newApp: App = {
+            id: Date.now(),
+            name: appName,
+            description: appDescription,
+            version: appVersion,
+            file: appFile,
+          };
+          setApps((prevApps) => [...prevApps, newApp]);
+          setIsUploading(false);
+          setUploadStatus('Upload App');
+          toast({
+            title: 'Upload Successful!',
+            description: `${appName} has been scanned and uploaded to the store.`,
+          });
+          // Reset form
+          setAppName('');
+          setAppDescription('');
+          setAppVersion('');
+          setAppFile(null);
+          const fileInput = document.getElementById('appFile') as HTMLInputElement;
+          if (fileInput) fileInput.value = '';
+        }, 1500);
       };
-      setApps((prevApps) => [...prevApps, newApp]);
-      setIsUploading(false);
-      toast({
-        title: 'Upload Successful!',
-        description: `${appName} has been uploaded to the store.`,
-      });
-      // Reset form
-      setAppName('');
-      setAppDescription('');
-      setAppVersion('');
-      setAppFile(null);
-      const fileInput = document.getElementById('appFile') as HTMLInputElement;
-      if(fileInput) fileInput.value = '';
-    }, 1500);
+    } catch (err) {
+        console.error(err);
+        toast({
+            title: "An error occurred",
+            description: "Could not scan the app. Please try again.",
+            variant: "destructive"
+        })
+        setIsUploading(false);
+        setUploadStatus('Upload App');
+    }
   };
 
   const handleDownload = (app: App) => {
@@ -102,19 +140,10 @@ export default function StoreClient() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     toast({
-        title: 'Downloading...',
-        description: `Your download for ${app.name} has started.`
-    })
-  };
-
-  const handlePreview = (app: App) => {
-    // This is a mock preview. In a real app, you might show a sandboxed iframe.
-    // For now, we'll show an alert.
-    toast({
-        title: `Previewing ${app.name}`,
-        description: 'In a real application, a live preview would be shown here.'
+      title: 'Downloading...',
+      description: `Your download for ${app.name} has started.`,
     });
-  }
+  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -129,8 +158,7 @@ export default function StoreClient() {
         <CardHeader>
           <CardTitle>Upload Your App</CardTitle>
           <CardDescription>
-            Share your creations with the world. Please provide app details and
-            the application file.
+            Share your creations with the world. All apps are scanned for security.
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleUpload}>
@@ -190,7 +218,7 @@ export default function StoreClient() {
               ) : (
                 <UploadCloud className="mr-2 h-4 w-4" />
               )}
-              {isUploading ? 'Uploading...' : 'Upload App'}
+              {uploadStatus}
             </Button>
           </CardFooter>
         </form>
@@ -211,13 +239,17 @@ export default function StoreClient() {
                   </CardTitle>
                   <CardDescription>{app.description}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex-grow">
+                <CardContent className="flex-grow space-y-2">
                   <p className="text-sm text-muted-foreground">Version: {app.version}</p>
+                   <div className="flex items-center gap-2 text-sm text-green-600">
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>Verified Safe</span>
+                  </div>
                 </CardContent>
                 <CardFooter className="flex justify-end gap-2">
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                       <Button variant="outline" size="sm">
+                      <Button variant="outline" size="sm">
                         <Eye className="mr-2 h-4 w-4" /> Preview
                       </Button>
                     </AlertDialogTrigger>
