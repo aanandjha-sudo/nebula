@@ -34,15 +34,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { uploadApp } from './actions';
 import { PageHeader, PageHeaderDescription, PageHeaderHeading } from '@/components/page-header';
+import type { App } from './actions';
 
-interface App {
-  id: number;
-  name: string;
-  description: string;
-  version: string;
-  fileContent: string;
-  fileName: string;
-}
 
 export default function StoreClient({ initialApps }: { initialApps: App[] }) {
   const [apps, setApps] = useState<App[]>(initialApps);
@@ -76,9 +69,7 @@ export default function StoreClient({ initialApps }: { initialApps: App[] }) {
         });
         formRef.current?.reset();
         setAppFile(null);
-        // This is a temporary workaround to refresh the list of apps.
-        // In a real application, you would likely use a more robust solution.
-        window.location.reload();
+        // The page will be revalidated by the server action, no need to reload.
       }
     });
   };
@@ -178,11 +169,11 @@ export default function StoreClient({ initialApps }: { initialApps: App[] }) {
 
       <div>
         <h2 className="font-headline text-2xl font-bold">Available Apps</h2>
-        {apps.length === 0 ? (
+        {initialApps.length === 0 ? (
           <p className="mt-4 text-muted-foreground">No apps have been uploaded yet.</p>
         ) : (
           <div className="mt-4 grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-            {apps.map((app) => (
+            {initialApps.map((app) => (
               <Card key={app.id} className="flex flex-col">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">

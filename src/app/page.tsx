@@ -11,6 +11,7 @@ import {
   Rocket,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
+import { UserNav } from '@/components/user-nav';
 
 export default function Home() {
   const features = [
@@ -57,12 +58,7 @@ export default function Home() {
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-14 items-center justify-between">
           <Logo />
-          <Button asChild variant="ghost">
-            <Link href="/dashboard">
-              <LogIn className="mr-2 h-4 w-4" />
-              Login
-            </Link>
-          </Button>
+          <UserNav />
         </div>
       </header>
 
@@ -80,10 +76,10 @@ export default function Home() {
             your websites with the power of AI. Go from code to live in seconds.
           </p>
           <div className="mt-8 flex justify-center">
-            <Button asChild size="lg" className="bg-accent hover:bg-accent/90">
+            <Button asChild size="lg">
               <Link href="/dashboard">
-                <LogIn className="mr-2" />
-                Login with Google
+                <Rocket className="mr-2" />
+                Get Started
               </Link>
             </Button>
           </div>

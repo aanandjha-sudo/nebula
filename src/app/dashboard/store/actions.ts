@@ -1,13 +1,15 @@
 'use server';
 
 import { aiAppScanner } from '@/ai/flows/ai-app-scanner';
+import { db } from '@/lib/firebase';
+import { addDoc, collection, getDocs, serverTimestamp } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
 // This is a mock database. In a real application, you would use a real database.
-const apps: App[] = [];
+// const apps: App[] = [];
 
-interface App {
-  id: number;
+export interface App {
+  id: string;
   name: string;
   description: string;
   version: string;
@@ -15,10 +17,13 @@ interface App {
   // For simplicity, we are keeping the file content in memory.
   fileContent: string; 
   fileName: string;
+  createdAt: any;
 }
 
 export async function getApps(): Promise<App[]> {
-  return Promise.resolve(apps);
+  const querySnapshot = await getDocs(collection(db, "apps"));
+  const apps = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as App));
+  return apps;
 }
 
 export async function uploadApp(data: FormData) {
@@ -39,17 +44,20 @@ export async function uploadApp(data: FormData) {
     return { error: `Security Risk Detected: ${scanResult.reason}` };
   }
 
-  const newApp: App = {
-    id: Date.now(),
-    name: appName,
-    description: appDescription,
-    version: appVersion,
-    fileContent: appContent,
-    fileName: appFile.name
-  };
+  try {
+    await addDoc(collection(db, "apps"), {
+        name: appName,
+        description: appDescription,
+        version: appVersion,
+        fileContent: appContent,
+        fileName: appFile.name,
+        createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    console.error("Error adding document: ", error);
+    return { error: 'Failed to upload app to the database.' };
+  }
   
-  apps.push(newApp);
-
   revalidatePath('/dashboard/store');
 
   return { success: true };
