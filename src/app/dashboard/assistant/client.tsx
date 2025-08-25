@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { aiWebsiteAssistant } from '@/ai/flows/ai-website-assistant';
+import { PageHeader, PageHeaderDescription, PageHeaderHeading } from '@/components/page-header';
 
 const placeholderHtml = `<!DOCTYPE html>
 <html>
@@ -58,12 +59,12 @@ export default function AssistantClient() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">AI Website Assistant</h1>
-        <p className="text-muted-foreground">
+      <PageHeader>
+        <PageHeaderHeading>AI Website Assistant</PageHeaderHeading>
+        <PageHeaderDescription>
           Paste your code and ask for improvements. Our AI will guide you.
-        </p>
-      </div>
+        </PageHeaderDescription>
+      </PageHeader>
 
       <Card>
         <CardHeader>

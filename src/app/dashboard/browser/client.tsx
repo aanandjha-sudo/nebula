@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { aiSearchSummarizer } from '@/ai/flows/ai-search-summarizer';
+import { PageHeader, PageHeaderDescription, PageHeaderHeading } from '@/components/page-header';
 
 export default function BrowserClient() {
   const [query, setQuery] = useState('');
@@ -48,12 +49,12 @@ export default function BrowserClient() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">AI Browser</h1>
-        <p className="text-muted-foreground">
+      <PageHeader>
+        <PageHeaderHeading>AI Browser</PageHeaderHeading>
+        <PageHeaderDescription>
           Get AI-powered summaries for any search query.
-        </p>
-      </div>
+        </PageHeaderDescription>
+      </PageHeader>
 
       <form onSubmit={handleSearch} className="flex gap-2">
         <Input

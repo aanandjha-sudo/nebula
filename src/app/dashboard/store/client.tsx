@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useTransition } from 'react';
 import {
   Card,
   CardContent,
@@ -16,42 +16,41 @@ import {
   UploadCloud,
   Download,
   Eye,
-  File,
+  File as FileIcon,
   Loader2,
   Package,
   ShieldCheck,
-  ShieldAlert,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { aiAppScanner } from '@/ai/flows/ai-app-scanner';
+import { uploadApp } from './actions';
+import { PageHeader, PageHeaderDescription, PageHeaderHeading } from '@/components/page-header';
 
 interface App {
   id: number;
   name: string;
   description: string;
   version: string;
-  file: File;
+  fileContent: string;
+  fileName: string;
 }
 
-export default function StoreClient() {
-  const [apps, setApps] = useState<App[]>([]);
-  const [appName, setAppName] = useState('');
-  const [appDescription, setAppDescription] = useState('');
-  const [appVersion, setAppVersion] = useState('');
+export default function StoreClient({ initialApps }: { initialApps: App[] }) {
+  const [apps, setApps] = useState<App[]>(initialApps);
   const [appFile, setAppFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState('Upload App');
+  const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const formRef = React.useRef<HTMLFormElement>(null);
+
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -59,82 +58,37 @@ export default function StoreClient() {
     }
   };
 
-  const handleUpload = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!appName || !appDescription || !appVersion || !appFile) {
-      toast({
-        title: 'Missing Information',
-        description: 'Please fill out all fields and select a file to upload.',
-        variant: 'destructive',
-      });
-      return;
-    }
+  const handleUpload = async (formData: FormData) => {
+    startTransition(async () => {
+      const result = await uploadApp(formData);
 
-    setIsUploading(true);
-    setUploadStatus('Scanning App...');
-
-    try {
-      const reader = new FileReader();
-      reader.readAsText(appFile);
-      reader.onload = async (e) => {
-        const appContent = e.target?.result as string;
-        const scanResult = await aiAppScanner({ appContent });
-
-        if (!scanResult.isSafe) {
-          toast({
-            title: 'Upload Failed: Security Risk Detected',
-            description: scanResult.reason,
-            variant: 'destructive',
-            duration: 9000
-          });
-          setIsUploading(false);
-          setUploadStatus('Upload App');
-          return;
-        }
-
-        setUploadStatus('Uploading...');
-        // Simulate upload delay
-        setTimeout(() => {
-          const newApp: App = {
-            id: Date.now(),
-            name: appName,
-            description: appDescription,
-            version: appVersion,
-            file: appFile,
-          };
-          setApps((prevApps) => [...prevApps, newApp]);
-          setIsUploading(false);
-          setUploadStatus('Upload App');
-          toast({
-            title: 'Upload Successful!',
-            description: `${appName} has been scanned and uploaded to the store.`,
-          });
-          // Reset form
-          setAppName('');
-          setAppDescription('');
-          setAppVersion('');
-          setAppFile(null);
-          const fileInput = document.getElementById('appFile') as HTMLInputElement;
-          if (fileInput) fileInput.value = '';
-        }, 1500);
-      };
-    } catch (err) {
-        console.error(err);
+      if (result?.error) {
         toast({
-            title: "An error occurred",
-            description: "Could not scan the app. Please try again.",
-            variant: "destructive"
-        })
-        setIsUploading(false);
-        setUploadStatus('Upload App');
-    }
+          title: 'Upload Failed',
+          description: result.error,
+          variant: 'destructive',
+          duration: 9000,
+        });
+      } else {
+        toast({
+          title: 'Upload Successful!',
+          description: `${formData.get('appName')} has been scanned and uploaded to the store.`,
+        });
+        formRef.current?.reset();
+        setAppFile(null);
+        // This is a temporary workaround to refresh the list of apps.
+        // In a real application, you would likely use a more robust solution.
+        window.location.reload();
+      }
+    });
   };
 
   const handleDownload = (app: App) => {
-    const url = URL.createObjectURL(app.file);
+    const blob = new Blob([app.fileContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = app.file.name;
+    a.download = app.fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -147,12 +101,12 @@ export default function StoreClient() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="font-headline text-3xl font-bold">App Store</h1>
-        <p className="text-muted-foreground">
+      <PageHeader>
+        <PageHeaderHeading>App Store</PageHeaderHeading>
+        <PageHeaderDescription>
           Upload your apps or browse apps from the community.
-        </p>
-      </div>
+        </PageHeaderDescription>
+      </PageHeader>
 
       <Card>
         <CardHeader>
@@ -161,16 +115,15 @@ export default function StoreClient() {
             Share your creations with the world. All apps are scanned for security.
           </CardDescription>
         </CardHeader>
-        <form onSubmit={handleUpload}>
+        <form ref={formRef} action={handleUpload}>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="appName">App Name</Label>
                 <Input
                   id="appName"
+                  name="appName"
                   placeholder="My Awesome App"
-                  value={appName}
-                  onChange={(e) => setAppName(e.target.value)}
                   required
                 />
               </div>
@@ -178,9 +131,8 @@ export default function StoreClient() {
                 <Label htmlFor="appVersion">Version</Label>
                 <Input
                   id="appVersion"
+                  name="appVersion"
                   placeholder="1.0.0"
-                  value={appVersion}
-                  onChange={(e) => setAppVersion(e.target.value)}
                   required
                 />
               </div>
@@ -189,9 +141,8 @@ export default function StoreClient() {
               <Label htmlFor="appDescription">Description</Label>
               <Input
                 id="appDescription"
+                name="appDescription"
                 placeholder="A short description of your app."
-                value={appDescription}
-                onChange={(e) => setAppDescription(e.target.value)}
                 required
               />
             </div>
@@ -199,6 +150,7 @@ export default function StoreClient() {
               <Label htmlFor="appFile">Application File</Label>
               <Input
                 id="appFile"
+                name="appFile"
                 type="file"
                 onChange={handleFileUpload}
                 required
@@ -206,19 +158,19 @@ export default function StoreClient() {
               />
               {appFile && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <File className="h-4 w-4" /> {appFile.name}
+                  <FileIcon className="h-4 w-4" /> {appFile.name}
                 </p>
               )}
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" disabled={isUploading}>
-              {isUploading ? (
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <UploadCloud className="mr-2 h-4 w-4" />
               )}
-              {uploadStatus}
+              {isPending ? 'Scanning & Uploading...' : 'Upload App'}
             </Button>
           </CardFooter>
         </form>
