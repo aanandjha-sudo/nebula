@@ -17,6 +17,7 @@ import {
   File,
   Loader2,
   Rocket,
+  GitPullRequest,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,9 +31,19 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import React from 'react';
 
+const mockRepos = [
+  { id: 1, name: 'my-portfolio-website', description: 'Personal portfolio site built with Next.js' },
+  { id: 2, name: 'saas-landing-page', description: 'Marketing page for a new SaaS product.' },
+  { id: 3, name: 'e-commerce-storefront', description: 'A modern e-commerce application.' },
+];
+
 export function DeployClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [isGithubConnected, setIsGithubConnected] = useState(false);
+  const [isLoadingGithub, setIsLoadingGithub] = useState(false);
+  const [selectedRepo, setSelectedRepo] = useState<number | null>(null);
+
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -60,18 +71,37 @@ export function DeployClient() {
         toast({
             title: "Deployment Successful!",
             description: "Your website is now live.",
-            variant: "default"
         });
     }, 2000);
   };
 
   const handleGithubConnect = () => {
+    setIsLoadingGithub(true);
     toast({
-        title: "Feature not available",
-        description: "Connecting to GitHub is not yet implemented.",
-        variant: "destructive"
+        title: "Connecting to GitHub...",
+        description: "You will be redirected to authorize the application.",
     });
+    setTimeout(() => {
+        setIsGithubConnected(true);
+        setIsLoadingGithub(false);
+        toast({
+            title: "GitHub Connected Successfully!",
+            description: "You can now select a repository to deploy.",
+        });
+    }, 2500);
   }
+
+  const isDeployDisabled = () => {
+    const activeTab = document.querySelector('[data-state="active"]')?.getAttribute('data-value');
+    if (activeTab === 'upload') {
+      return files.length === 0;
+    }
+    if (activeTab === 'github') {
+      return selectedRepo === null;
+    }
+    return true;
+  };
+
 
   return (
     <>
@@ -137,11 +167,42 @@ export function DeployClient() {
                 Deploy automatically from your GitHub repositories.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-center">
-                <Button size="lg" onClick={handleGithubConnect}>
-                    <Github className="mr-2 h-5 w-5" /> Connect to GitHub
-                </Button>
-                <p className="mt-4 text-sm text-muted-foreground">Repository list will appear here after connecting.</p>
+            <CardContent className="min-h-[200px]">
+              {!isGithubConnected ? (
+                  <div className="flex h-full flex-col items-center justify-center text-center">
+                    <Button size="lg" onClick={handleGithubConnect} disabled={isLoadingGithub}>
+                      {isLoadingGithub ? (
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      ) : (
+                        <Github className="mr-2 h-5 w-5" />
+                      )}
+                      {isLoadingGithub ? 'Connecting...' : 'Connect to GitHub'}
+                    </Button>
+                    <p className="mt-4 text-sm text-muted-foreground">Repository list will appear here after connecting.</p>
+                  </div>
+              ) : (
+                <div className="space-y-4">
+                  <h3 className="font-semibold">Select a Repository</h3>
+                  <div className="space-y-2">
+                    {mockRepos.map((repo) => (
+                      <div
+                        key={repo.id}
+                        onClick={() => setSelectedRepo(repo.id)}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-4 rounded-lg border p-4 transition-all hover:bg-accent",
+                          selectedRepo === repo.id && "border-primary ring-2 ring-primary"
+                        )}
+                      >
+                        <GitPullRequest className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+                        <div className="flex-grow">
+                          <p className="font-medium">{repo.name}</p>
+                          <p className="text-sm text-muted-foreground">{repo.description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -173,7 +234,7 @@ export function DeployClient() {
             </div>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
-            <Button size="lg" className="w-full sm:w-auto" onClick={handleDeploy} disabled={isUploading || files.length === 0}>
+            <Button size="lg" className="w-full sm:w-auto" onClick={handleDeploy} disabled={isUploading || isDeployDisabled()}>
                 {isUploading ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
