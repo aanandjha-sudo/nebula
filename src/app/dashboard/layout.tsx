@@ -4,11 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Bot,
-  Browser,
-  Cloud,
-  Github,
+  Globe,
   LayoutDashboard,
   PanelLeft,
+  Store,
   UploadCloud,
 } from 'lucide-react';
 
@@ -37,8 +36,9 @@ import { cn } from '@/lib/utils';
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/dashboard/deploy', icon: UploadCloud, label: 'Deploy New Site' },
-  { href: '/dashboard/browser', icon: Browser, label: 'AI Browser' },
+  { href: '/dashboard/browser', icon: Globe, label: 'AI Browser' },
   { href: '/dashboard/assistant', icon: Bot, label: 'AI Assistant' },
+  { href: '/dashboard/store', icon: Store, label: 'App Store' },
 ];
 
 export default function DashboardLayout({
