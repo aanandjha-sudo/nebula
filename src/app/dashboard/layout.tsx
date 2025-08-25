@@ -26,12 +26,12 @@ import {
   Sheet,
   SheetContent,
   SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Logo } from '@/components/logo';
 import { UserNav } from '@/components/user-nav';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -41,56 +41,28 @@ const navItems = [
   { href: '/dashboard/store', icon: Store, label: 'App Store' },
 ];
 
-function MobileSidebar({ children }: { children: React.ReactNode }) {
+function MobileSidebar({ content }: { content: React.ReactNode }) {
   return (
-      <div className="min-h-screen w-full">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button size="icon" variant="outline" className="sm:hidden">
-                <PanelLeft className="h-5 w-5" />
-                <span className="sr-only">Toggle Menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-[280px] p-0">
-              <Sidebar
-                variant="sidebar"
-                collapsible="none"
-                className="h-full"
-              >
-                {children}
-              </Sidebar>
-            </SheetContent>
-          </Sheet>
-          <div className="flex-1">
-             <Logo />
-          </div>
-          <UserNav />
-        </header>
-        <main className="p-4 sm:px-6 sm:py-0">{children}</main>
-      </div>
-  )
-}
-
-function DesktopSidebar({ children }: { children: React.ReactNode }) {
-  return (
-      <div className="flex min-h-screen w-full">
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button size="icon" variant="outline" className="sm:hidden">
+          <PanelLeft className="h-5 w-5" />
+          <span className="sr-only">Toggle Menu</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-[280px] p-0">
+         <SheetHeader className="sr-only">
+            <SheetTitle>Sidebar Navigation</SheetTitle>
+        </SheetHeader>
         <Sidebar
           variant="sidebar"
-          collapsible="icon"
-          className="border-r"
+          collapsible="none"
+          className="h-full"
         >
-          {children}
+          {content}
         </Sidebar>
-        <div className="flex flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-end gap-4 border-b bg-background px-6">
-            <UserNav />
-          </header>
-          <main className="flex-1 overflow-auto bg-muted/40 p-6">
-            {children}
-          </main>
-        </div>
-      </div>
+      </SheetContent>
+    </Sheet>
   )
 }
 
@@ -134,25 +106,52 @@ export default function DashboardLayout({
     </>
   );
 
+  const mainHeader = (
+      <div className="flex-1 flex items-center justify-between">
+         {!isMobile && <div/>}
+         {isMobile && <MobileSidebar content={sidebarContent} />}
+         <Logo className={!isMobile ? 'hidden': ''}/>
+         <UserNav />
+      </div>
+  );
+
+  const mainContent = (
+     <main className="flex-1 overflow-auto bg-muted/40 p-6">
+       {children}
+     </main>
+  )
+
+
+  if (isMobile) {
+    return (
+      <SidebarProvider>
+          <div className="min-h-screen w-full">
+            <header className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b bg-background px-4 sm:px-6">
+                {mainHeader}
+            </header>
+            <main className="p-4 sm:px-6 sm:py-0">{children}</main>
+          </div>
+      </SidebarProvider>
+    )
+  }
+
   return (
     <SidebarProvider>
-      {isMobile ? (
-        <MobileSidebar>
-          {sidebarContent}
-        </MobileSidebar>
-      ) : (
-        <DesktopSidebar>
-          {sidebarContent}
-        </DesktopSidebar>
-      )}
-      <div className="flex flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-end gap-4 border-b bg-background px-6">
-            <UserNav />
-          </header>
-          <main className="flex-1 overflow-auto bg-muted/40 p-6">
-            {children}
-          </main>
+        <div className="flex min-h-screen w-full">
+            <Sidebar
+                variant="sidebar"
+                collapsible="icon"
+                className="border-r"
+            >
+                {sidebarContent}
+            </Sidebar>
+            <div className="flex flex-1 flex-col">
+                <header className="sticky top-0 z-30 flex h-14 items-center justify-end gap-4 border-b bg-background px-6">
+                    <UserNav />
+                </header>
+                {mainContent}
+            </div>
         </div>
     </SidebarProvider>
-  )
+  );
 }
