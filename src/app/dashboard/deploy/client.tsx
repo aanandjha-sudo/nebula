@@ -28,11 +28,19 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import React from 'react';
 
 export function DeployClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+      setFiles(Array.from(event.target.files));
+    }
+  };
 
   const handleFileDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -55,6 +63,14 @@ export function DeployClient() {
             variant: "default"
         });
     }, 2000);
+  };
+
+  const handleGithubConnect = () => {
+    toast({
+        title: "Feature not available",
+        description: "Connecting to GitHub is not yet implemented.",
+        variant: "destructive"
+    });
   }
 
   return (
@@ -77,30 +93,39 @@ export function DeployClient() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div
-                onDrop={handleFileDrop}
-                onDragOver={handleDragOver}
-                className="flex min-h-[200px] w-full flex-col items-center justify-center rounded-md border-2 border-dashed p-8 text-center"
-              >
-                {files.length === 0 ? (
-                  <>
-                    <UploadCloud className="mb-4 h-12 w-12 text-muted-foreground" />
-                    <p className="font-semibold">
-                      Drag and drop your files here
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      or click to browse
-                    </p>
-                    <Input type="file" className="sr-only" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))}/>
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center">
-                    <File className="mb-4 h-12 w-12 text-primary" />
-                    <p className="font-semibold">{files.length} file(s) selected</p>
-                    <Button variant="link" size="sm" onClick={() => setFiles([])}>Clear selection</Button>
-                  </div>
-                )}
-              </div>
+              <Label htmlFor="file-upload" className="cursor-pointer">
+                <div
+                  onDrop={handleFileDrop}
+                  onDragOver={handleDragOver}
+                  className="flex min-h-[200px] w-full flex-col items-center justify-center rounded-md border-2 border-dashed p-8 text-center"
+                >
+                  {files.length === 0 ? (
+                    <>
+                      <UploadCloud className="mb-4 h-12 w-12 text-muted-foreground" />
+                      <p className="font-semibold">
+                        Drag and drop your files here
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        or click to browse
+                      </p>
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center">
+                      <File className="mb-4 h-12 w-12 text-primary" />
+                      <p className="font-semibold">{files.length} file(s) selected</p>
+                      <Button variant="link" size="sm" onClick={(e) => { e.preventDefault(); setFiles([]); if (fileInputRef.current) fileInputRef.current.value = ""; }}>Clear selection</Button>
+                    </div>
+                  )}
+                </div>
+              </Label>
+              <Input
+                ref={fileInputRef}
+                id="file-upload"
+                type="file"
+                className="sr-only"
+                multiple
+                onChange={handleFileChange}
+              />
             </CardContent>
           </Card>
         </TabsContent>
@@ -113,7 +138,7 @@ export function DeployClient() {
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center">
-                <Button size="lg">
+                <Button size="lg" onClick={handleGithubConnect}>
                     <Github className="mr-2 h-5 w-5" /> Connect to GitHub
                 </Button>
                 <p className="mt-4 text-sm text-muted-foreground">Repository list will appear here after connecting.</p>
@@ -148,7 +173,7 @@ export function DeployClient() {
             </div>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
-            <Button size="lg" className="w-full sm:w-auto" onClick={handleDeploy} disabled={isUploading}>
+            <Button size="lg" className="w-full sm:w-auto" onClick={handleDeploy} disabled={isUploading || files.length === 0}>
                 {isUploading ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
