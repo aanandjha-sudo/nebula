@@ -19,6 +19,7 @@ import {
   Rocket,
   GitPullRequest,
   CheckCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -140,7 +141,8 @@ export function DeployClient() {
         description: "Please authorize the application to continue.",
     });
     // This redirects the user to our backend route, which then redirects to GitHub
-    window.location.href = '/api/auth/github/connect';
+    // We use window.top.location to break out of the iframe in the preview environment
+    window.top.location.href = '/api/auth/github/connect';
   }
 
   const isDeployDisabled = () => {
