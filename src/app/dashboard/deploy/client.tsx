@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -18,6 +18,7 @@ import {
   Loader2,
   Rocket,
   GitPullRequest,
+  CheckCircle,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,22 +31,79 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import React from 'react';
+import { cn } from '@/lib/utils';
 
-const mockRepos = [
-  { id: 1, name: 'my-portfolio-website', description: 'Personal portfolio site built with Next.js' },
-  { id: 2, name: 'saas-landing-page', description: 'Marketing page for a new SaaS product.' },
-  { id: 3, name: 'e-commerce-storefront', description: 'A modern e-commerce application.' },
-];
+interface Repo {
+  id: number;
+  name: string;
+  description: string | null;
+}
 
 export function DeployClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isGithubConnected, setIsGithubConnected] = useState(false);
   const [isLoadingGithub, setIsLoadingGithub] = useState(false);
+  const [repos, setRepos] = useState<Repo[]>([]);
   const [selectedRepo, setSelectedRepo] = useState<number | null>(null);
 
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  
+  useEffect(() => {
+    // Check if the user has been redirected back from GitHub with a success flag
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('github') === 'success') {
+      setIsGithubConnected(true);
+      fetchRepos();
+      // Clean up the URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } else {
+      // Check connection status on load
+      checkGithubConnection();
+    }
+  }, []);
+
+  const checkGithubConnection = async () => {
+    try {
+      const response = await fetch('/api/auth/github/status');
+      const data = await response.json();
+      if (data.connected) {
+        setIsGithubConnected(true);
+        fetchRepos();
+      }
+    } catch (error) {
+      console.error('Error checking GitHub connection:', error);
+    }
+  };
+
+  const fetchRepos = async () => {
+    setIsLoadingGithub(true);
+    try {
+      const response = await fetch('/api/github/repos');
+      if (response.ok) {
+        const data = await response.json();
+        setRepos(data);
+      } else {
+        toast({
+          title: 'Failed to fetch repositories',
+          description: 'Please try reconnecting your GitHub account.',
+          variant: 'destructive',
+        });
+        setIsGithubConnected(false);
+      }
+    } catch (error) {
+      console.error('Error fetching repositories:', error);
+      toast({
+        title: 'An error occurred',
+        description: 'Could not fetch your GitHub repositories.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoadingGithub(false);
+    }
+  };
+
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -78,17 +136,11 @@ export function DeployClient() {
   const handleGithubConnect = () => {
     setIsLoadingGithub(true);
     toast({
-        title: "Connecting to GitHub...",
-        description: "You will be redirected to authorize the application.",
+        title: "Redirecting to GitHub...",
+        description: "Please authorize the application to continue.",
     });
-    setTimeout(() => {
-        setIsGithubConnected(true);
-        setIsLoadingGithub(false);
-        toast({
-            title: "GitHub Connected Successfully!",
-            description: "You can now select a repository to deploy.",
-        });
-    }, 2500);
+    // This redirects the user to our backend route, which then redirects to GitHub
+    window.location.href = '/api/auth/github/connect';
   }
 
   const isDeployDisabled = () => {
@@ -127,6 +179,7 @@ export function DeployClient() {
                 <div
                   onDrop={handleFileDrop}
                   onDragOver={handleDragOver}
+                  onClick={() => fileInputRef.current?.click()}
                   className="flex min-h-[200px] w-full flex-col items-center justify-center rounded-md border-2 border-dashed p-8 text-center"
                 >
                   {files.length === 0 ? (
@@ -143,7 +196,7 @@ export function DeployClient() {
                     <div className="flex flex-col items-center">
                       <File className="mb-4 h-12 w-12 text-primary" />
                       <p className="font-semibold">{files.length} file(s) selected</p>
-                      <Button variant="link" size="sm" onClick={(e) => { e.preventDefault(); setFiles([]); if (fileInputRef.current) fileInputRef.current.value = ""; }}>Clear selection</Button>
+                      <Button variant="link" size="sm" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFiles([]); if (fileInputRef.current) fileInputRef.current.value = ""; }}>Clear selection</Button>
                     </div>
                   )}
                 </div>
@@ -178,29 +231,39 @@ export function DeployClient() {
                       )}
                       {isLoadingGithub ? 'Connecting...' : 'Connect to GitHub'}
                     </Button>
-                    <p className="mt-4 text-sm text-muted-foreground">Repository list will appear here after connecting.</p>
+                    <p className="mt-4 text-sm text-muted-foreground">You'll be redirected to GitHub to authorize.</p>
                   </div>
               ) : (
                 <div className="space-y-4">
-                  <h3 className="font-semibold">Select a Repository</h3>
-                  <div className="space-y-2">
-                    {mockRepos.map((repo) => (
-                      <div
-                        key={repo.id}
-                        onClick={() => setSelectedRepo(repo.id)}
-                        className={cn(
-                          "flex cursor-pointer items-start gap-4 rounded-lg border p-4 transition-all hover:bg-accent",
-                          selectedRepo === repo.id && "border-primary ring-2 ring-primary"
-                        )}
-                      >
-                        <GitPullRequest className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
-                        <div className="flex-grow">
-                          <p className="font-medium">{repo.name}</p>
-                          <p className="text-sm text-muted-foreground">{repo.description}</p>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="flex items-center gap-2 text-green-600">
+                    <ShieldCheck className="h-5 w-5" />
+                    <p className="font-medium">GitHub Account Connected</p>
                   </div>
+                   {isLoadingGithub && !repos.length ? (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <p>Loading repositories...</p>
+                    </div>
+                   ) : (
+                    <div className="space-y-2">
+                        {repos.map((repo) => (
+                        <div
+                            key={repo.id}
+                            onClick={() => setSelectedRepo(repo.id)}
+                            className={cn(
+                            "flex cursor-pointer items-start gap-4 rounded-lg border p-4 transition-all hover:bg-accent",
+                            selectedRepo === repo.id && "border-primary ring-2 ring-primary"
+                            )}
+                        >
+                            <GitPullRequest className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+                            <div className="flex-grow">
+                            <p className="font-medium">{repo.name}</p>
+                            <p className="text-sm text-muted-foreground">{repo.description || 'No description'}</p>
+                            </div>
+                        </div>
+                        ))}
+                    </div>
+                   )}
                 </div>
               )}
             </CardContent>
